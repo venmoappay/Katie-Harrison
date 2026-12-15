@@ -149,8 +149,8 @@ const server = http.createServer(async (req, res) => {
 
   // Serve static files
   let reqPath = req.url.split('?')[0];
-  if (reqPath === '/' || reqPath === '' || reqPath === '/index.html') {
-    reqPath = '/Index.html';
+  if (reqPath === '/' || reqPath === '' || reqPath === '/Index.html') {
+    reqPath = '/index.html';
   }
 
   const filePath = path.join(__dirname, decodeURIComponent(reqPath));
