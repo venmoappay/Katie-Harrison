@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: katie-harrison-payment-api
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: ALLOWED_ORIGINS
+        value: https://venmoappay.github.io,http://localhost:3000
+      - key: PAYMEGATE_API_KEY
+        sync: false

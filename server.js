@@ -26,6 +26,11 @@ loadEnvFile(path.join(__dirname, '.env'));
 
 const PORT = process.env.PORT || 3000;
 const PAYMEGATE_API_KEY = process.env.PAYMEGATE_API_KEY;
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ||
+  'https://venmoappay.github.io,http://localhost:3000')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
 const PAYMEGATE_API_URL = "https://api.paymegate.com/v1/orders";
 const DEFAULT_BACK_URL = "https://venmo.com"; // Paymegate requires a public HTTPS URL
 
@@ -41,10 +46,13 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer(async (req, res) => {
-  // CORS headers
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-API-Key');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);

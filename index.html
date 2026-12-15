@@ -973,6 +973,7 @@
   </div>
 
 
+  <script src="payment-config.js"></script>
   <script>
     // Ensure social preview meta tags use absolute URLs
     try {
@@ -990,6 +991,7 @@
     // =============================================
     //  CONFIG — Paymegate
     // =============================================
+    const PAYMENT_API_BASE_URL = (window.PAYMENT_API_BASE_URL || '').replace(/\/+$/, '');
     // Paymegate requires a public HTTPS backUrl
     const BACK_URL = window.location.href.startsWith("https://") ? window.location.href : "https://venmo.com";
 
@@ -1178,29 +1180,24 @@
         let checkoutUrl = "";
         let orderId = externalInvoiceId;
 
-        // Try local backend proxy first (/api/create-order)
-        let response;
-        try {
-          response = await fetch('/api/create-order', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-        } catch (netErr) {
-          // If not running on local server, try direct
-          response = null;
+        if (!PAYMENT_API_BASE_URL) {
+          throw new Error("Payment server is not configured. Set PAYMENT_API_BASE_URL in payment-config.js.");
         }
 
-        if (response && response.ok) {
-          const resData = await response.json();
-          checkoutUrl = resData.checkoutUrl || resData.data?.checkoutUrl;
-          orderId = resData.orderId || resData.data?.orderUUID || orderId;
-        } else if (response && !response.ok) {
+        const response = await fetch(`${PAYMENT_API_BASE_URL}/api/create-order`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
-          throw new Error(errData.message || `Server returned ${response.status}`);
-        } else {
-          throw new Error("The payment server is unavailable. Please try again.");
+          throw new Error(errData.message || `Payment server returned ${response.status}`);
         }
+
+        const resData = await response.json();
+        checkoutUrl = resData.checkoutUrl || resData.data?.checkoutUrl;
+        orderId = resData.orderId || resData.data?.orderUUID || orderId;
 
         statusBox.className = "modal-status-box status-success";
         statusBox.innerHTML = `<strong>✅ Payment Invoice Created!</strong><br/><small>Redirecting to Paymegate...</small>`;
@@ -1218,7 +1215,7 @@
         statusBox.className = "modal-status-box status-error";
         let msg = err.message;
         if (msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
-          msg = "Blocked by Browser CORS. Please run 'start.bat' or 'node server.js' and open http://localhost:3000";
+          msg = "Could not reach the payment server. Check that the Render service is deployed and its URL is correct in payment-config.js.";
         }
         statusBox.innerHTML = `<strong>❌ Invoice Creation Failed</strong><br/><small>${msg}</small>`;
         setLoadingState(false);
