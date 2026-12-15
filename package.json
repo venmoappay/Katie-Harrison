@@ -1,0 +1,13 @@
+{
+  "name": "katie-harrison-venmo-payment-page",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Venmo-style payment page with a secure Paymegate backend",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

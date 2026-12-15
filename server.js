@@ -2,8 +2,30 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
+function loadEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return;
+
+  for (const line of fs.readFileSync(filePath, 'utf8').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+
+    const separator = trimmed.indexOf('=');
+    if (separator === -1) continue;
+
+    const key = trimmed.slice(0, separator).trim();
+    let value = trimmed.slice(separator + 1).trim();
+    if ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    if (!process.env[key]) process.env[key] = value;
+  }
+}
+
+loadEnvFile(path.join(__dirname, '.env'));
+
 const PORT = process.env.PORT || 3000;
-const PAYMEGATE_API_KEY = process.env.PAYMEGATE_API_KEY || "pmg_live_7c0bc35d-01ec-4584-b3e6-ca7e92d49830.Hr0-mrrAScgIg-UvVo-3zU6Jv0RLi0iFYTVolEgYrAQ";
+const PAYMEGATE_API_KEY = process.env.PAYMEGATE_API_KEY;
 const PAYMEGATE_API_URL = "https://api.paymegate.com/v1/orders";
 const DEFAULT_BACK_URL = "https://venmo.com"; // Paymegate requires a public HTTPS URL
 
@@ -30,8 +52,26 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (req.url === '/api/health' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      success: true,
+      configured: Boolean(PAYMEGATE_API_KEY)
+    }));
+    return;
+  }
+
   // API Endpoint: POST /api/create-order
   if (req.url === '/api/create-order' && req.method === 'POST') {
+    if (!PAYMEGATE_API_KEY) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        success: false,
+        message: 'Payment gateway is not configured. Set PAYMEGATE_API_KEY on the server.'
+      }));
+      return;
+    }
+
     let body = '';
     req.on('data', chunk => { body += chunk; });
     req.on('end', async () => {
@@ -109,7 +149,7 @@ const server = http.createServer(async (req, res) => {
 
   // Serve static files
   let reqPath = req.url.split('?')[0];
-  if (reqPath === '/' || reqPath === '') {
+  if (reqPath === '/' || reqPath === '' || reqPath === '/index.html') {
     reqPath = '/Index.html';
   }
 

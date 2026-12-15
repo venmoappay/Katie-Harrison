@@ -40,16 +40,25 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23008CFF'/%3E%3Cg transform='translate(18, 10) scale(0.82)'%3E%3Cpath d='M96.4 11.2C98.4 20.3 98 29.8 95.2 38.9C87.4 64.1 63.8 107.5 49.3 133.5C46.8 138 41.6 140 37 140C34.7 139 32.8 137.1 31.8 134.7L1.6 57.6C-0.8 51.6 0.2 44.8 4.3 39.8C8.4 34.8 14.9 32.3 21.2 33.3C27.5 34.3 32.6 38.6 34.5 44.6L50.5 90.7C61.4 69.8 74.3 40.5 74.3 22.1C74.3 12.9 71.9 6.2 68.6 1.4C71.3 0.5 74.2 0 77.2 0C85.5 0 94.3 4.2 96.4 11.2Z' fill='%23FFFFFF'/%3E%3C/g%3E%3C/svg%3E" />
   <link rel="alternate icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="favicon.svg" />
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-
     *,
     *::before,
     *::after {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
+
+    .flex { display: flex; }
+    .justify-between { justify-content: space-between; }
+    .items-center { align-items: center; }
+    .gap-2\.5 { gap: 10px; }
+    .mb-1 { margin-bottom: 4px; }
+    .mb-3 { margin-bottom: 12px; }
+    .cursor-pointer { cursor: pointer; }
+    .text-gray-400 { color: #9ca3af; }
+    .text-gray-600 { color: #4b5563; }
+    .text-2xl { font-size: 24px; }
+    .leading-none { line-height: 1; }
 
     html,
     body {
@@ -981,8 +990,6 @@
     // =============================================
     //  CONFIG — Paymegate
     // =============================================
-    const PAYMEGATE_API_KEY = "pmg_live_540bba9b-ed60-44ae-a677-bbcb6a68ce81.R_qwHJb2y2HTjDv1pKt57ji63uEzil1NmWWExcGbQZc";
-    const PAYMEGATE_API_URL = "https://api.paymegate.com/v1/orders";
     // Paymegate requires a public HTTPS backUrl
     const BACK_URL = window.location.href.startsWith("https://") ? window.location.href : "https://venmo.com";
 
@@ -1192,22 +1199,7 @@
           const errData = await response.json().catch(() => ({}));
           throw new Error(errData.message || `Server returned ${response.status}`);
         } else {
-          // Fallback direct call
-          const directResponse = await fetch(PAYMEGATE_API_URL, {
-            method: "POST",
-            headers: {
-              "X-API-Key": PAYMEGATE_API_KEY,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify(payload)
-          });
-
-          const directData = await directResponse.json();
-          if (!directResponse.ok) {
-            throw new Error(directData.error?.message || directData.message || `Status ${directResponse.status}`);
-          }
-          checkoutUrl = directData.data?.checkoutUrl || directData.checkoutUrl;
-          orderId = directData.data?.orderUUID || directData.id || orderId;
+          throw new Error("The payment server is unavailable. Please try again.");
         }
 
         statusBox.className = "modal-status-box status-success";
